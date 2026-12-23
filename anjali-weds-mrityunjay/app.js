@@ -17,10 +17,22 @@ const tick=t=>{const dt=Math.min(50,t-last)/16.7;last=t;x.setTransform(D,0,0,D,0
 addEventListener('pointerdown',e=>burst(e.clientX,e.clientY,10,3,GOLD));
 
 /* sound: song.mp3 plus live chimes and dhol */
-let ac,out,on=true;const song=$('song');song.volume=.6;
+let ac,out,on=true;const song=$('song');const voice=$('voice');song.volume=1;
 const tone=(f,d,v,l)=>{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0005,t+l);o.connect(g).connect(out);o.start(t);o.stop(t+l+.05)};
 const music=()=>{if(on&&!document.hidden&&!B.classList.contains('quiet'))song.play().catch(()=>{});else song.pause()};
-const audio=()=>{B.classList.remove('quiet');try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.connect(ac.destination)}ac.resume();out.gain.value=on?1:0}catch{}music()};
+const audio=()=>{B.classList.remove('quiet');try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.connect(ac.destination)}ac.resume();level()}catch{}music()};
+/* the bee's voice: voice/<language>/<line>.mp3. The music and dhol drop while she talks. */
+let said=0,talking=false;const level=()=>{voice.muted=!on;song.volume=talking?.6:1;if(out)out.gain.setTargetAtTime(on?(talking?.4:1):0,ac.currentTime,.08)};
+const hush=()=>{said++;talking=false;voice.pause();$('bee').classList.remove('talk');level()};
+/* resolves when the line is finished; falls back to reading time if the voice can't play */
+const speak=async(src,text,at=-1,act)=>{hush();const id=said,ms=Math.max(3000,Math.min(6500,1500+text.length*50));let bad=false,t0=performance.now(),still=0,lastT=-1,hit=at<0;voice.src='voice/'+src+'.mp3';talking=true;level();$('bee').classList.add('talk');voice.play().catch(()=>{bad=true});
+ for(;;){await wait(80);if(id!==said)return false;if(document.hidden){t0+=80;if(!bad)voice.pause();continue}
+  if(!bad&&voice.paused&&!voice.ended)voice.play().catch(()=>{bad=true});
+  if(voice.error)bad=true;if(voice.currentTime===lastT)still+=80;else still=0;lastT=voice.currentTime;if(still>6000)bad=true;
+  if(bad)$('bee').classList.remove('talk');
+  const p=bad?(performance.now()-t0)/ms:voice.ended?1:voice.currentTime/(voice.duration||1e9);
+  if(!hit&&p>=at){hit=true;act()}
+  if(p>=1){hush();return true}}};
 const chime=()=>[0,4,7,12].forEach((s,i)=>tone(523.3*2**(s/12),i*.12,.05,1.6));
 const thump=(d,hi)=>{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.setValueAtTime(hi?420:170,t);o.frequency.exponentialRampToValueAtTime(hi?210:52,t+.12);g.gain.setValueAtTime(hi?.1:.38,t);g.gain.exponentialRampToValueAtTime(.001,t+(hi?.12:.32));o.connect(g).connect(out);o.start(t);o.stop(t+.4)};
 const BEAT=[0,.15,.3,.45,.6,.75,.9,1.05,1.2,1.5,1.8],beat=f=>BEAT.forEach((d,i)=>{thump(d,i%3===1);if(f)setTimeout(f,d*1000)});
@@ -49,14 +61,16 @@ let cur='',trip=0,talk=0,auto=false;
 const setAuto=v=>{auto=v;$('play').setAttribute('aria-pressed',v)};
 const glide=(y,ms,id)=>new Promise(done=>{const a=scrollY,t0=performance.now();y=Math.max(0,Math.min(y,document.documentElement.scrollHeight-innerHeight));const f=t=>{if(id!==trip)return done();const p=calm?1:Math.min(1,Math.max(0,(t-t0)/ms)),e=p<.5?4*p*p*p:1-((-2*p+2)**3)/2;scrollTo(0,a+(y-a)*e);p<1?requestAnimationFrame(f):done()};requestAnimationFrame(f)});
 const topOf=s=>s.getBoundingClientRect().top+scrollY;
-const narrate=async(k,lead)=>{const id=++talk,tr=trip,ok=()=>id===talk&&(!lead||tr===trip);for(const[q,line,act,fx,fy,hold]of TALK[k]){const e=document.querySelector(q);
+const narrate=async(k,lead)=>{const id=++talk,tr=trip,ok=()=>id===talk&&(!lead||tr===trip);let n=0;for(const[q,line,act,fx,fy,hold]of TALK[k]){const e=document.querySelector(q);
   if(lead){const r=e.getBoundingClientRect(),room=H-170;if(r.top<20||r.bottom>room&&r.height<room){await glide(scrollY+r.top-Math.max(30,(room-r.height)*.6),1300,tr);if(!ok())return}}
-  point(e,fx,fy);tell(line[LG]);const ms=Math.max(3000,Math.min(5600,1500+line[LG].length*46));if(lead&&act){await wait(1100);if(!ok())return;poke();document.querySelector(act).click();await wait(hold||ms)}else await wait(ms);if(!ok())return}
+  point(e,fx,fy);tell(line[LG]);const key=k+n++;let hitAt=0;await wait(lead?350:150);if(!ok())return;
+  await speak(['hi','en','bn'][LG]+'/'+key,line[LG],lead&&act?TAP[key]:-1,()=>{if(!ok())return;hitAt=performance.now();poke();document.querySelector(act).click()});if(!ok())return;
+  if(hitAt)await wait(Math.max(500,(hold||2600)-(performance.now()-hitAt)));else await wait(450);if(!ok())return}
  return true};
-const play=async from=>{const id=++trip;setAuto(true);audio();for(let i=from;i<ids.length;i++){const s=$(ids[i]);talk++;aim=null;await glide(topOf(s),i?1500:300,id);if(id!==trip)return;cur=ids[i];s.classList.remove('pre');if(!await narrate(cur,true))return}if(id===trip)setAuto(false)};
+const play=async from=>{const id=++trip;setAuto(true);audio();for(let i=from;i<ids.length;i++){const s=$(ids[i]);talk++;hush();aim=null;await glide(topOf(s),i?1500:300,id);if(id!==trip)return;cur=ids[i];s.classList.remove('pre');if(!await narrate(cur,true))return}if(id===trip)setAuto(false)};
 const stop=()=>{trip++;if(auto){setAuto(false)}};
 const at=()=>Math.max(0,ids.indexOf(cur));
-$('play').onclick=()=>{if(auto){stop();talk++}else play(at()===ids.length-1?0:at())};
+$('play').onclick=()=>{if(auto){stop();talk++;hush()}else play(at()===ids.length-1?0:at())};
 $('nxt').onclick=()=>{chime();play((at()+1)%ids.length)};$('tour').onclick=()=>play(1);
 $('direct').onclick=async()=>{stop();const id=++trip;await glide(topOf($('sthal')),1300,id)};
 /* any touch on the page itself hands control to the guest */
@@ -64,16 +78,18 @@ for(const e of['wheel','touchstart','pointerdown','keydown'])addEventListener(e,
 if(!calm)secs.slice(1).forEach(s=>s.classList.add('pre'));
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.remove('pre')}),{threshold:.12});secs.forEach(s=>io.observe(s));
 const ly=[...document.querySelectorAll('[data-p]')];
-const spot=()=>{if(B.classList.contains('shut'))return;if(!calm&&scrollY<innerHeight)ly.forEach(l=>l.style.translate=`0 ${scrollY*l.dataset.p*3}px`);if(auto)return;const s=secs.findLast(s=>s.getBoundingClientRect().top<innerHeight*.5)||secs[0];if(s.id!==cur){cur=s.id;narrate(cur,false)}};addEventListener('scroll',spot,{passive:true});
+const spot=()=>{if(B.classList.contains('shut'))return;if(!calm&&scrollY<innerHeight)ly.forEach(l=>l.style.translate=`0 ${scrollY*l.dataset.p*3}px`);if(auto)return;const s=secs.findLast(s=>s.getBoundingClientRect().top<innerHeight*.5)||secs[0];if(s.id!==cur){cur=s.id;hush();narrate(cur,false)}};addEventListener('scroll',spot,{passive:true});
 
 /* the bee asks for a language first */
-let hop=0;const ask=()=>{$('ask').hidden=false;$('open').hidden=true;cap.hidden=true;const bs=$('ask').querySelectorAll('button');clearInterval(hop);point('#perch',.5,.9);let i=0;hop=setInterval(()=>{const e=bs[i++%3];if(!$('ask').hidden)point(e,.9,.3)},1700)};
-$('ask').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{clearInterval(hop);audio();chime();applyLang(i);$('ask').hidden=true;$('open').hidden=false;tell(say('tapseal'));$('play').hidden=$('nxt').hidden=true;$('play').style.display=$('nxt').style.display='none';point('#seal',.84,.8);$('seal').focus({preventScroll:true})});
+let hop=0;const ask=()=>{$('ask').hidden=false;$('open').hidden=true;cap.hidden=true;const bs=$('ask').querySelectorAll('button');clearInterval(hop);point('#perch',.5,.9);let i=0;hop=setInterval(()=>{const e=bs[i++%3];if(!$('ask').hidden)point(e,.9,.3)},1700);speak('ask','').then(()=>{})};
+/* browsers stay silent until the first touch, so she asks aloud then */
+$('gate').addEventListener('pointerdown',e=>{if(!$('ask').hidden&&!e.target.closest('button')&&voice.paused){audio();speak('ask','')}});
+$('ask').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{clearInterval(hop);audio();chime();applyLang(i);$('ask').hidden=true;$('open').hidden=false;tell(say('tapseal'));speak(['hi','en','bn'][i]+'/seal',say('tapseal'));$('play').hidden=$('nxt').hidden=true;$('play').style.display=$('nxt').style.display='none';point('#seal',.84,.8);$('seal').focus({preventScroll:true})});
 $('lg').onclick=()=>{const v=$('lm').hidden;$('lm').hidden=!v;$('lg').setAttribute('aria-expanded',v)};
 $('lm').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{applyLang(i);$('lm').hidden=true;$('lg').setAttribute('aria-expanded',false);if(auto)play(at());else narrate(ids[at()],false)});
 
 /* opening */
-$('seal').onclick=async()=>{const g=$('gate');if(g.classList.contains('go'))return;audio();chime();const r=$('seal').getBoundingClientRect(),X=r.left+r.width/2,Y=r.top+r.height/2;aim=null;cap.hidden=true;burst(X,Y,70,8,GOLD);burst(X,Y,40,7,PET,'f');g.classList.add('go');scrollTo(0,0);await wait(calm?0:1100);$('swagat').classList.add('in');for(let i=0;i<(calm?0:60);i++)petal(rnd(0,W),rnd(-H*.6,0),1);await wait(calm?0:1500);g.style.display='none';B.classList.remove('shut');$('main').inert=false;$('play').style.display=$('nxt').style.display='';$('play').hidden=$('nxt').hidden=false;await wait(calm?0:900);cur='';play(0)};
+$('seal').onclick=async()=>{const g=$('gate');if(g.classList.contains('go'))return;audio();chime();const r=$('seal').getBoundingClientRect(),X=r.left+r.width/2,Y=r.top+r.height/2;hush();aim=null;cap.hidden=true;burst(X,Y,70,8,GOLD);burst(X,Y,40,7,PET,'f');g.classList.add('go');scrollTo(0,0);await wait(calm?0:1100);$('swagat').classList.add('in');for(let i=0;i<(calm?0:60);i++)petal(rnd(0,W),rnd(-H*.6,0),1);await wait(calm?0:1500);g.style.display='none';B.classList.remove('shut');$('main').inert=false;$('play').style.display=$('nxt').style.display='';$('play').hidden=$('nxt').hidden=false;await wait(calm?0:900);cur='';play(0)};
 $('again').onclick=()=>{document.querySelectorAll('.lit').forEach(e=>e.classList.remove('lit'));document.querySelectorAll('.splat').forEach(e=>e.remove());foil();$('swagat').classList.remove('in');B.classList.add('shut');$('main').inert=true;talk++;trip++;setAuto(false);applyLang(LG);const g=$('gate');g.classList.remove('go');arches();g.style.display='';ask()};
 
 /* scratch coins */

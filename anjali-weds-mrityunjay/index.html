@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8">
 <title>अंजली संग मृत्युंजय</title>
-<meta name="claude:search" content="Animated wedding invitation (shubh vivah e-card) for Anjali and Mrityunjay. Guests tap a gold seal, fly through layered palace arches and choose Hindi, English or Bengali, and follow a flying bee presenter with a pointing stick through the families, a scratch-off date with a dancing peacock, baraat, tilak, mehndi, haldi and pheras, each with something to touch, then a countdown, map link and wish lanterns. Original paper-cut style illustrations, music and a self-playing tour.">
+<meta name="claude:search" content="Animated wedding invitation (shubh vivah e-card) for Anjali and Mrityunjay. Guests tap a gold seal, fly through layered palace arches and choose Hindi, English or Bengali, and follow a flying, talking bee presenter with a pointing stick through the families, a scratch-off date with a dancing peacock, baraat, tilak, mehndi, haldi and pheras, each with something to touch, then a countdown, map link and wish lanterns. Original paper-cut style illustrations, music and a self-playing tour.">
 <meta name="description" content="शुभ विवाह एवं प्रीतिभोज, मंगलवार, 19 जनवरी 2027। छूकर निमंत्रण खोलिए।">
 <meta property="og:type" content="website"><meta property="og:url" content="https://mradityaroy.github.io/anjali-weds-mrityunjay/"><meta property="og:title" content="अंजली संग मृत्युंजय | शुभ विवाह"><meta property="og:description" content="आप सपरिवार सादर आमंत्रित हैं। छूकर निमंत्रण खोलिए।"><meta property="og:image" content="https://mradityaroy.github.io/anjali-weds-mrityunjay/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="680"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -117,6 +117,7 @@ section{position:relative;padding:clamp(96px,12vw,130px) max(5vw,18px) clamp(120
 
 /* the bee presenter */
 #bee{position:fixed;left:0;top:0;z-index:26;width:104px;height:104px;margin:-52px;pointer-events:none;will-change:transform}#bee svg{width:100%;height:100%}
+.mouth{transform-origin:60px 54px}.talk .mouth{animation:say .34s ease-in-out infinite alternate}@keyframes say{0%{transform:scale(.8,.35)}45%{transform:scale(1,1.5)}100%{transform:scale(.7,.9)}}
 @media(max-width:759px){#bee{width:88px;height:88px;margin:-44px}}
 .wing{transform-box:fill-box;animation:flap .09s linear infinite alternate}.wing.l{transform-origin:100% 90%}.wing.r{transform-origin:0 90%}@keyframes flap{from{transform:rotate(-7deg) scaleY(1)}to{transform:rotate(9deg) scaleY(.72)}}
 .blink{transform-box:fill-box;transform-origin:50% 50%;animation:blink 3.4s infinite}@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
@@ -175,7 +176,8 @@ section{position:relative;padding:clamp(96px,12vw,130px) max(5vw,18px) clamp(120
 <div id="gate"><div id="front"><div id="ask"><div id="perch"></div><p>नमस्ते! Hello! <span lang="bn">নমস্কার!</span></p><button lang="hi">हिन्दी</button><button lang="en">English</button><button lang="bn">বাংলা</button><p style="font-size:16px">अपनी भाषा चुनिए<br>Choose your language<br><span lang="bn">আপনার ভাষা বেছে নিন</span></p></div><div id="open" hidden><p id="guest" hidden><span id="inv">सादर आमंत्रण</span><br><b></b></p><h1>शुभ विवाह</h1><button id="seal" aria-label="निमंत्रण खोलिए"></button><p id="pair">अंजली संग मृत्युंजय</p><p id="hint">छूकर खोलिए</p></div></div></div>
 <button id="snd" aria-pressed="true" aria-label="संगीत"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5m0-5l-5 5"/></svg></button>
 <!-- swap song.mp3 for any song you like -->
-<audio id="song" src="song.mp3" loop preload="auto"></audio>
+<audio id="voice" preload="auto"></audio>
+<audio id="song" src="song.mp3?v=2" loop preload="auto"></audio>
 <canvas id="fx" aria-hidden="true"></canvas>
-<script src="lang.js"></script><script src="art.js"></script><script src="app.js"></script>
+<script src="lang.js?v=2"></script><script src="art.js?v=2"></script><script src="app.js?v=2"></script>
 </body></html>
