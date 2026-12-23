@@ -25,7 +25,7 @@ const audio=()=>{B.classList.remove('quiet');try{if(!ac){ac=new(window.AudioCont
 let said=0,talking=false;const level=()=>{voice.muted=!on;song.volume=talking?.6:1;if(out)out.gain.setTargetAtTime(on?(talking?.4:1):0,ac.currentTime,.08)};
 const hush=()=>{said++;talking=false;voice.pause();$('bee').classList.remove('talk');level()};
 /* resolves when the line is finished; falls back to reading time if the voice can't play */
-const speak=async(src,text,at=-1,act)=>{hush();const id=said,ms=Math.max(3000,Math.min(6500,1500+text.length*50));let bad=false,t0=performance.now(),still=0,lastT=-1,hit=at<0;voice.src='voice/'+src+'.mp3';talking=true;level();$('bee').classList.add('talk');voice.play().catch(()=>{bad=true});
+const speak=async(src,text,at=-1,act)=>{hush();const id=said,ms=Math.max(3000,Math.min(6500,1500+text.length*50));let bad=false,t0=performance.now(),still=0,lastT=-1,hit=at<0;voice.src='voice/'+src+'.mp3?v=3';talking=true;level();$('bee').classList.add('talk');voice.play().catch(()=>{bad=true});
  for(;;){await wait(80);if(id!==said)return false;if(document.hidden){t0+=80;if(!bad)voice.pause();continue}
   if(!bad&&voice.paused&&!voice.ended)voice.play().catch(()=>{bad=true});
   if(voice.error)bad=true;if(voice.currentTime===lastT)still+=80;else still=0;lastT=voice.currentTime;if(still>6000)bad=true;
